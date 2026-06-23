@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subway Planner</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- 시작 화면 -->
+    <div id="startScreen">
+
+        <div class="logo">
+            🚇 Subway Planner
+        </div>
+
+        <div class="subtitle">
+            Design your own subway network.
+        </div>
+
+        <button id="startButton">
+            PLAY
+        </button>
+
+    </div>
+
+    <!-- HUD -->
+    <div id="hud">
+
+        <div class="hudLeft">
+
+            <div class="hudBox">
+                ⭐ Score
+                <span id="score">0</span>
+            </div>
+
+            <div class="hudBox">
+                💰 Point
+                <span id="point">0</span>
+            </div>
+
+            <div class="hudBox">
+                👥 Passenger
+                <span id="passengerCount">0</span>
+            </div>
+
+        </div>
+
+        <div class="hudRight">
+
+            <button id="shopButton">
+                🛒 Shop
+            </button>
+
+            <button id="pauseButton">
+                ⏸ Pause
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- 게임 캔버스 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 상점 -->
+    <div id="shopWindow">
+
+        <div class="shopTitle">
+            🛒 Region Shop
+        </div>
+
+        <div id="shopList">
+
+            <!-- JavaScript가 자동 생성 -->
+
+        </div>
+
+        <button id="closeShop">
+            Close
+        </button>
+
+    </div>
+
+    <!-- 튜토리얼 -->
+    <div id="tutorialWindow">
+
+        <div id="tutorialText">
+
+            Subway Planner에 오신 것을 환영합니다.
+
+        </div>
+
+        <button id="tutorialNext">
+
+            다음
+
+        </button>
+
+    </div>
+
+    <!-- JavaScript -->
+
+    <script src="stations.js"></script>
+
+    <script src="line.js"></script>
+
+    <script src="passenger.js"></script>
+
+    <script src="train.js"></script>
+
+    <script src="shop.js"></script>
+
+    <script src="save.js"></script>
+
+    <script src="script.js"></script>
+
+</body>
+</html>/* =========================
+   기본 설정
+========================= */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+html,body{
+
+    width:100%;
+    height:100%;
+
+    overflow:hidden;
+
+    font-family:"Segoe UI","Malgun Gothic",sans-serif;
+
+    background:#f3f5f7;
+}
+
+/* =========================
+   Canvas
+========================= */
+
+#gameCanvas{
+
+    position:absolute;
+
+    left:0;
+    top:0;
+
+    width:100%;
+    height:100%;
+
+    background:
+    linear-gradient(#ececec 1px,transparent 1px),
+    linear-gradient(90deg,#ececec 1px,transparent 1px);
+
+    background-size:50px 50px;
+}
+
+/* =========================
+   시작 화면
+========================= */
+
+#startScreen{
+
+    position:absolute;
+
+    width:100%;
+    height:100%;
+
+    display:flex;
+
+    flex-direction:column;
+
+    justify-content:center;
+
+    align-items:center;
+
+    background:rgba(255,255,255,.95);
+
+    z-index:100;
+}
+
+.logo{
+
+    font-size:70px;
+
+    font-weight:bold;
+
+    color:#222;
+
+    margin-bottom:20px;
+}
+
+.subtitle{
+
+    font-size:24px;
+
+    color:#666;
+
+    margin-bottom:50px;
+}
+
+#startButton{
+
+    width:220px;
+
+    height:65px;
+
+    border:none;
+
+    border-radius:18px;
+
+    font-size:28px;
+
+    background:#2ecc71;
+
+    color:white;
+
+    cursor:pointer;
+
+    transition:.25s;
+}
+
+#startButton:hover{
+
+    transform:scale(1.08);
+
+    background:#27ae60;
+}
+
+/* =========================
+   HUD
+========================= */
+
+#hud{
+
+    position:absolute;
+
+    left:20px;
+
+    top:20px;
+
+    width:calc(100% - 40px);
+
+    display:flex;
+
+    justify-content:space-between;
+
+    z-index:20;
+}
+
+.hudLeft{
+
+    display:flex;
+
+    gap:15px;
+}
+
+.hudRight{
+
+    display:flex;
+
+    gap:15px;
+}
+
+.hudBox{
+
+    background:rgba(255,255,255,.85);
+
+    backdrop-filter:blur(12px);
+
+    padding:14px 20px;
+
+    border-radius:15px;
+
+    font-size:18px;
+
+    box-shadow:0 4px 12px rgba(0,0,0,.15);
+}
+
+.hudBox span{
+
+    margin-left:8px;
+
+    font-weight:bold;
+}
+
+/* =========================
+   버튼
+========================= */
+
+button{
+
+    border:none;
+
+    border-radius:14px;
+
+    cursor:pointer;
+
+    transition:.2s;
+}
+
+button:hover{
+
+    transform:translateY(-2px);
+}
+
+/* =========================
+   HUD 버튼
+========================= */
+
+#shopButton,
+#pauseButton{
+
+    width:150px;
+
+    height:52px;
+
+    background:white;
+
+    font-size:18px;
+
+    box-shadow:0 4px 12px rgba(0,0,0,.15);
+}
+
+/* =========================
+   Shop
+========================= */
+
+#shopWindow{
+
+    position:absolute;
+
+    right:40px;
+
+    top:110px;
+
+    width:330px;
+
+    height:650px;
+
+    background:rgba(255,255,255,.93);
+
+    backdrop-filter:blur(15px);
+
+    border-radius:20px;
+
+    box-shadow:0 8px 20px rgba(0,0,0,.2);
+
+    display:none;
+
+    flex-direction:column;
+
+    z-index:40;
+}
+
+.shopTitle{
+
+    font-size:28px;
+
+    text-align:center;
+
+    margin:20px;
+}
+
+#shopList{
+
+    flex:1;
+
+    overflow:auto;
+
+    padding:10px;
+}
+
+.shopItem{
+
+    background:#f5f5f5;
+
+    border-radius:15px;
+
+    margin-bottom:12px;
+
+    padding:18px;
+
+    cursor:pointer;
+
+    transition:.2s;
+}
+
+.shopItem:hover{
+
+    background:#e6f6ea;
+
+    transform:scale(1.03);
+}
+
+#closeShop{
+
+    width:85%;
+
+    margin:20px auto;
+
+    height:50px;
+
+    background:#e74c3c;
+
+    color:white;
+
+    font-size:18px;
+}
+
+/* =========================
+   Tutorial
+========================= */
+
+#tutorialWindow{
+
+    position:absolute;
+
+    left:50%;
+
+    top:50%;
+
+    transform:translate(-50%,-50%);
+
+    width:650px;
+
+    background:white;
+
+    border-radius:20px;
+
+    padding:30px;
+
+    display:none;
+
+    z-index:60;
+
+    box-shadow:0 10px 30px rgba(0,0,0,.25);
+}
+
+#tutorialText{
+
+    font-size:22px;
+
+    line-height:1.7;
+
+    margin-bottom:30px;
+}
+
+#tutorialNext{
+
+    width:180px;
+
+    height:55px;
+
+    font-size:20px;
+
+    background:#3498db;
+
+    color:white;
+
+    float:right;
+}
+
+/* =========================
+   역 정보창
+========================= */
+
+#stationInfo{
+
+    position:absolute;
+
+    display:none;
+
+    width:220px;
+
+    background:white;
+
+    border-radius:15px;
+
+    padding:15px;
+
+    box-shadow:0 5px 20px rgba(0,0,0,.2);
+
+    z-index:80;
+}// =====================================
+// Subway Planner
+// script.js
+// =====================================
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// -------------------------------------
+// Canvas
+// -------------------------------------
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+// -------------------------------------
+// Camera
+// -------------------------------------
+
+const camera = {
+    x: 0,
+    y: 0,
+    zoom: 1
+};
+
+let dragging = false;
+
+let lastMouse = {
+    x: 0,
+    y: 0
+};
+
+// -------------------------------------
+// Mouse
+// -------------------------------------
+
+canvas.addEventListener("mousedown", (e) => {
+
+    dragging = true;
+
+    lastMouse.x = e.clientX;
+    lastMouse.y = e.clientY;
+
+});
+
+window.addEventListener("mouseup", () => {
+
+    dragging = false;
+
+});
+
+window.addEventListener("mousemove", (e) => {
+
+    if (!dragging) return;
+
+    camera.x += e.clientX - lastMouse.x;
+    camera.y += e.clientY - lastMouse.y;
+
+    lastMouse.x = e.clientX;
+    lastMouse.y = e.clientY;
+
+});
+
+canvas.addEventListener("wheel", (e) => {
+
+    e.preventDefault();
+
+    if (e.deltaY < 0)
+        camera.zoom *= 1.1;
+    else
+        camera.zoom *= 0.9;
+
+    camera.zoom = Math.max(0.5, Math.min(3, camera.zoom));
+
+}, { passive: false });
+
+// -------------------------------------
+// Start Button
+// -------------------------------------
+
+const startButton = document.getElementById("startButton");
+
+startButton.onclick = () => {
+
+    document.getElementById("startScreen").style.display = "none";
+
+};
+
+// -------------------------------------
+// Draw Grid
+// -------------------------------------
+
+function drawGrid() {
+
+    ctx.strokeStyle = "#e8e8e8";
+    ctx.lineWidth = 1;
+
+    for(let x=-4000;x<=4000;x+=50){
+
+        ctx.beginPath();
+        ctx.moveTo(x,-4000);
+        ctx.lineTo(x,4000);
+        ctx.stroke();
+
+    }
+
+    for(let y=-4000;y<=4000;y+=50){
+
+        ctx.beginPath();
+        ctx.moveTo(-4000,y);
+        ctx.lineTo(4000,y);
+        ctx.stroke();
+
+    }
+
+}
+
+// -------------------------------------
+// Draw Stations
+// -------------------------------------
+
+function drawStations(){
+
+    stations.forEach(station=>{
+
+        if(!station.unlocked) return;
+
+        ctx.beginPath();
+
+        ctx.fillStyle="white";
+
+        ctx.strokeStyle="#222";
+
+        ctx.lineWidth=3;
+
+        ctx.arc(
+            station.x,
+            station.y,
+            12,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle="#111";
+
+        ctx.font="15px Arial";
+
+        ctx.fillText(
+            station.name,
+            station.x+18,
+            station.y+5
+        );
+
+    });
+
+}
+
+// -------------------------------------
+// Draw
+// -------------------------------------
+
+function draw(){
+
+    ctx.setTransform(1,0,0,1,0,0);
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    ctx.translate(
+        camera.x,
+        camera.y
+    );
+
+    ctx.scale(
+        camera.zoom,
+        camera.zoom
+    );
+
+    drawGrid();
+
+    drawStations();
+
+}
+
+// -------------------------------------
+// Game Loop
+// -------------------------------------
+
+function gameLoop(){
+
+    draw();
+
+    requestAnimationFrame(gameLoop);
+
+}
+
+gameLoop();// ======================================
+// Subway Planner
+// stations.js
+// Version 0.2
+// ======================================
+
+// 지역 정보
+
+const regions = [
+
+    {
+        id:"downtown",
+        name:"도심권",
+        price:0,
+        unlocked:true
+    },
+
+    {
+        id:"southeast",
+        name:"동남권",
+        price:300,
+        unlocked:false
+    },
+
+    {
+        id:"southwest",
+        name:"서남권",
+        price:350,
+        unlocked:false
+    },
+
+    {
+        id:"northeast",
+        name:"동북권",
+        price:400,
+        unlocked:false
+    },
+
+    {
+        id:"northwest",
+        name:"서북권",
+        price:350,
+        unlocked:false
+    }
+
+];
+
+
+// 역 데이터
+
+const stations = [
+
+    // =========================
+    // 도심권
+    // =========================
+
+    // ----- 중구 -----
+
+    {
+        id:1,
+        name:"서울역",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:520,
+        y:420,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:2,
+        name:"시청",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:570,
+        y:390,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:3,
+        name:"을지로입구",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:635,
+        y:390,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:4,
+        name:"을지로3가",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:705,
+        y:390,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:5,
+        name:"을지로4가",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:770,
+        y:390,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:6,
+        name:"동대문역사문화공원",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:845,
+        y:430,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:7,
+        name:"신당",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:930,
+        y:430,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:8,
+        name:"충무로",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:705,
+        y:470,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:9,
+        name:"동대입구",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:785,
+        y:520,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:10,
+        name:"약수",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:835,
+        y:565,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:11,
+        name:"명동",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:620,
+        y:470,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:12,
+        name:"회현",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:560,
+        y:490,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:13,
+        name:"청구",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:905,
+        y:510,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:14,
+        name:"버티고개",
+        district:"중구",
+        region:"downtown",
+        unlocked:true,
+        x:870,
+        y:610,
+        passengers:[],
+        lines:[]
+    },
+
+    // ----- 종로구 -----
+
+    {
+        id:15,
+        name:"광화문",
+        district:"종로구",
+        region:"downtown",
+        unlocked:true,
+        x:560,
+        y:300,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:16,
+        name:"종각",
+        district:"종로구",
+        region:"downtown",
+        unlocked:true,
+        x:640,
+        y:320,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:17,
+        name:"종로3가",
+        district:"종로구",
+        region:"downtown",
+        unlocked:true,
+        x:710,
+        y:320,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:18,
+        name:"종로5가",
+        district:"종로구",
+        region:"downtown",
+        unlocked:true,
+        x:790,
+        y:320,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:19,
+        name:"안국",
+        district:"종로구",
+        region:"downtown",
+        unlocked:true,
+        x:710,
+        y:250,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:20,
+        name:"경복궁",
+        district:"종로구",
+        region:"downtown",
+        unlocked:true,
+        x:480,
+        y:280,
+        passengers:[],
+        lines:[]
+    }
+
+    // 계속...
+];    // =========================
+    // 용산구
+    // =========================
+
+    {
+        id:21,
+        name:"남영",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:470,
+        y:500,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:22,
+        name:"용산",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:450,
+        y:590,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:23,
+        name:"숙대입구",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:510,
+        y:540,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:24,
+        name:"삼각지",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:540,
+        y:610,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:25,
+        name:"신용산",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:480,
+        y:650,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:26,
+        name:"이촌",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:420,
+        y:720,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:27,
+        name:"효창공원앞",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:360,
+        y:620,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:28,
+        name:"녹사평",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:600,
+        y:670,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:29,
+        name:"이태원",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:650,
+        y:670,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:30,
+        name:"한강진",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:720,
+        y:650,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:31,
+        name:"서빙고",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:520,
+        y:760,
+        passengers:[],
+        lines:[]
+    },
+
+    {
+        id:32,
+        name:"한남",
+        district:"용산구",
+        region:"downtown",
+        unlocked:true,
+        x:690,
+        y:730,
+        passengers:[],
+        lines:[]
+    },// =========================
+// 강남구
+// =========================
+
+{
+    id:33,
+    name:"강남",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:900,
+    y:860,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:34,
+    name:"역삼",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:980,
+    y:860,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:35,
+    name:"선릉",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1080,
+    y:860,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:36,
+    name:"삼성",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1180,
+    y:860,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:37,
+    name:"압구정",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:790,
+    y:720,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:38,
+    name:"신사",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:760,
+    y:790,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:39,
+    name:"매봉",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1030,
+    y:960,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:40,
+    name:"도곡",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1090,
+    y:1010,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:41,
+    name:"대치",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1160,
+    y:930,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:42,
+    name:"학여울",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1230,
+    y:980,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:43,
+    name:"대청",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1280,
+    y:1060,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:44,
+    name:"일원",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1320,
+    y:1130,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:45,
+    name:"수서",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1370,
+    y:1200,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:46,
+    name:"청담",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1140,
+    y:760,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:47,
+    name:"강남구청",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1060,
+    y:740,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:48,
+    name:"학동",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:930,
+    y:760,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:49,
+    name:"논현",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:850,
+    y:810,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:50,
+    name:"언주",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:990,
+    y:810,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:51,
+    name:"선정릉",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1050,
+    y:810,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:52,
+    name:"삼성중앙",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1180,
+    y:800,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:53,
+    name:"봉은사",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1240,
+    y:790,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:54,
+    name:"압구정로데오",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:960,
+    y:700,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:55,
+    name:"한티",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1110,
+    y:900,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:56,
+    name:"구룡",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1290,
+    y:1160,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:57,
+    name:"개포동",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1210,
+    y:1100,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:58,
+    name:"대모산입구",
+    district:"강남구",
+    region:"southeast",
+    unlocked:false,
+    x:1250,
+    y:1220,
+    passengers:[],
+    lines:[]
+},// =========================
+// 서초구
+// =========================
+
+{
+    id:59,
+    name:"교대",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:820,
+    y:900,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:60,
+    name:"서초",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:760,
+    y:930,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:61,
+    name:"방배",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:690,
+    y:980,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:62,
+    name:"잠원",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:760,
+    y:780,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:63,
+    name:"고속터미널",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:780,
+    y:700,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:64,
+    name:"남부터미널",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:850,
+    y:960,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:65,
+    name:"양재",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:920,
+    y:1010,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:66,
+    name:"남태령",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:620,
+    y:1120,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:67,
+    name:"반포",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:700,
+    y:690,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:68,
+    name:"내방",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:660,
+    y:830,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:69,
+    name:"구반포",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:730,
+    y:650,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:70,
+    name:"신반포",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:760,
+    y:650,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:71,
+    name:"사평",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:820,
+    y:730,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:72,
+    name:"청계산입구",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:950,
+    y:1140,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:73,
+    name:"양재시민의숲",
+    district:"서초구",
+    region:"southeast",
+    unlocked:false,
+    x:970,
+    y:1070,
+    passengers:[],
+    lines:[]
+},// =========================
+// 송파구
+// =========================
+
+{
+    id:74,
+    name:"잠실",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1320,
+    y:800,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:75,
+    name:"잠실새내",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1230,
+    y:800,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:76,
+    name:"잠실나루",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1410,
+    y:800,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:77,
+    name:"종합운동장",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1180,
+    y:780,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:78,
+    name:"가락시장",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1410,
+    y:1050,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:79,
+    name:"경찰병원",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1450,
+    y:1110,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:80,
+    name:"오금",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1500,
+    y:1170,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:81,
+    name:"올림픽공원",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1600,
+    y:980,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:82,
+    name:"방이",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1490,
+    y:900,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:83,
+    name:"개롱",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1530,
+    y:1120,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:84,
+    name:"거여",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1590,
+    y:1180,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:85,
+    name:"마천",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1650,
+    y:1240,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:86,
+    name:"몽촌토성",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1450,
+    y:860,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:87,
+    name:"석촌",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1410,
+    y:930,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:88,
+    name:"송파",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1460,
+    y:980,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:89,
+    name:"문정",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1390,
+    y:1120,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:90,
+    name:"장지",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1440,
+    y:1180,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:91,
+    name:"복정",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1500,
+    y:1240,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:92,
+    name:"삼전",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1310,
+    y:900,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:93,
+    name:"석촌고분",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1350,
+    y:870,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:94,
+    name:"송파나루",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1510,
+    y:940,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:95,
+    name:"한성백제",
+    district:"송파구",
+    region:"southeast",
+    unlocked:false,
+    x:1420,
+    y:890,
+    passengers:[],
+    lines:[]
+},// =========================
+// 강동구
+// =========================
+
+{
+    id:96,
+    name:"천호",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1670,
+    y:860,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:97,
+    name:"강동",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1740,
+    y:820,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:98,
+    name:"길동",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1810,
+    y:860,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:99,
+    name:"굽은다리",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1880,
+    y:900,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:100,
+    name:"명일",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1950,
+    y:940,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:101,
+    name:"고덕",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:2030,
+    y:980,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:102,
+    name:"상일동",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:2110,
+    y:1020,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:103,
+    name:"둔촌동",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1700,
+    y:930,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:104,
+    name:"강일",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:2190,
+    y:1060,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:105,
+    name:"암사",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1760,
+    y:760,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:106,
+    name:"강동구청",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1650,
+    y:990,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:107,
+    name:"둔촌오륜",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1780,
+    y:980,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:108,
+    name:"중앙보훈병원",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1860,
+    y:1030,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:109,
+    name:"암사역사공원",
+    district:"강동구",
+    region:"southeast",
+    unlocked:false,
+    x:1850,
+    y:700,
+    passengers:[],
+    lines:[]
+},// =========================
+// 영등포구
+// =========================
+
+{
+    id:110,
+    name:"영등포",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:170,
+    y:700,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:111,
+    name:"영등포구청",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:130,
+    y:620,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:112,
+    name:"영등포시장",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:180,
+    y:650,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:113,
+    name:"당산",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:60,
+    y:580,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:114,
+    name:"문래",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:120,
+    y:700,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:115,
+    name:"양평",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:-10,
+    y:620,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:116,
+    name:"신길",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:250,
+    y:740,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:117,
+    name:"여의도",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:150,
+    y:520,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:118,
+    name:"여의나루",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:220,
+    y:500,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:119,
+    name:"신풍",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:330,
+    y:820,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:120,
+    name:"대림",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:220,
+    y:880,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:121,
+    name:"샛강",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:260,
+    y:560,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:122,
+    name:"선유도",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:-20,
+    y:540,
+    passengers:[],
+    lines:[]
+},
+
+{
+    id:123,
+    name:"국회의사당",
+    district:"영등포구",
+    region:"southwest",
+    unlocked:false,
+    x:100,
+    y:470,
+    passengers:[],
+    lines:[]
+},
